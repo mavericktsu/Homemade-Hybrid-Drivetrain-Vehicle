@@ -19,7 +19,7 @@ The car is one project, but each subsystem has enough decisions and tradeoffs to
 | Area | Status | Notes |
 | --- | --- | --- |
 | [AXM2 rotor-position sensing](motor-position-encoder/README.md) | **Design investigation published** | Resolver alternatives, inverter constraints, custom Hall encoder, and planned magnetic tests |
-| DTI HV-500LC inverter and motor commissioning | Design in progress | Operating envelope, resolver/Hall interfaces, torque commands, and faults |
+| [DTI HV-500LC inverter](dti-hv500lc/README.md) | **Bench recovery published** | Firmware 5.20 recovery, CAN configuration writes, and my SH-C30A adapter firmware. Motor commissioning is still ahead. |
 | Traction battery, BMS, and charging | Design in progress | Pacifica module count, protection, packaging, and charging |
 | DC-DC, 12 V supply, and power distribution | Design in progress | DC-DC architecture, main disconnect, PDM, and electrical loads |
 | ECUMaster ECU and hybrid control strategy | Design in progress | Engine control, torque arbitration, regen, shift assistance, and vehicle modes |
