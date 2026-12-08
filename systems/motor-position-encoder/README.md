@@ -1,110 +1,148 @@
-# Motor position: how I ended up making an encoder
+# Motor position: from custom Hall sensors to an RLS Artos encoder
 
-The Beyond Motors AXM2 is the electric half of my P2 hybrid drivetrain, sitting between a small-block Chevy and a G-Force G101A. Packaging the motor in that stack has been a challenge by itself. I figured telling the inverter where the rotor is would be the easy part. Apparently not.
+*Status: RLS Artos is the preferred solution under manufacturer feasibility/pricing review, as of December 8, 2026. No Artos unit has been purchased or commissioned with the inverter.*
 
-I originally planned to use a resolver. They're common in this sort of application, and I wasn't interested in reinventing one. Then I started looking at how I'd actually mount it. The AXM2 has a through-shaft, I'm already fighting for axial space, and the **DTI HV-500LC** has fairly specific resolver requirements.
+The **Beyond Motors AXM2** is the electric half of my P2 hybrid drivetrain, mounted between a small-block Chevy and a G-Force G101A. It's a through-shaft axial-flux motor with a **7,500 RPM mechanical limit**, so a conventional shaft-end position sensor is awkward to package. The **DTI HV-500LC** also has specific position-sensor interface requirements.
 
-At this point I'm leaning strongly toward a **custom three-Hall encoder** and a 20-pole magnet ring. I've laid out an initial PCB and am working out how to test magnet spacing without making a different ring for every idea. I haven't run it with the inverter yet.
+I started by looking at annular resolvers, considered gear-driving a conventional resolver, and got far enough into a custom three-Hall system to lay out a PCB and plan magnetic tests. Those designs remain useful fallback work, but after investigating the inverter's supported **RLS RM44SI** encoder interface and talking directly with RLS, **the RLS Artos DHR081 readhead and SAR081 magnetic ring are now the leading approach**.
 
-## Why the sensor matters
+The goal is to use a commercial, annular, contactless position sensor that reproduces the *relevant electrical behavior* of an encoder DTI already supports, rather than build a new sensing system and hope the inverter understands it.
 
-The inverter needs rotor position to commutate the motor correctly. A speed signal alone won't do that, and a sensor that works electrically but introduces a large angle error isn't much of a solution either.
+## Why position sensing is demanding
 
-The AXM2 has **10 pole pairs**. That means electrical angle moves ten times as fast as shaft angle: a 1° mechanical error becomes **10° electrical**. With a motor rated to 7,500 mechanical RPM, small alignment and timing mistakes deserve attention.
+The AXM2 has **10 pole pairs**, so a mechanical-angle error is multiplied by ten when expressed as electrical angle. A 1° mechanical error is 10° electrical. Commutation position must be accurate and timely, not just high-resolution on paper.
 
-The practical problems are:
+Design constraints include:
 
-- **Through-shaft packaging:** I can't simply put a conventional shaft-end resolver on the end of the motor without interfering with the drivetrain layout.
-- **Axial length:** Every extra millimeter in the engine–clutch–motor–gearbox stack matters. I'd rather not solve a sensing problem by creating another transmission-tunnel problem.
-- **Inverter compatibility:** The HV-500LC's resolver interface is intended for a Tamagawa-style **1X** resolver; an arbitrary resolver or digital encoder is not automatically compatible. The separate Hall interface still needs its pinout, electrical behavior, and firmware configuration confirmed on my particular inverter.
-- **Temperature, vibration, and speed:** Whatever I mount on the rotor must survive the environment and centrifugal loads. A successful hand-rotation test is not permission to spin a printed magnet holder at 7,500 RPM.
+- **Through-shaft installation:** the position-sensing assembly must coexist with the coaxial drivetrain and shaft coupling.
+- **Limited axial packaging:** avoid an additional shaft-end encoder or gear train.
+- **DTI compatibility:** use a native inverter sensor mode where possible, without external position-conversion electronics.
+- **Speed, temperature, vibration, runout, and retention:** the ring and mounting design must remain reliable at up to 7,500 RPM.
+- **Fault behavior:** a position sensor that reports invalid data without being detected could produce unsafe commutation commands.
 
-## Trying to make a resolver work
+## Preferred solution: RLS Artos DHR081 + SAR081
 
-A 1X resolver is appealing because it provides continuous angular feedback rather than discrete commutation states. My first serious option was an **Admotec Rotasyn RO10080-M-R060**, an annular resolver with a **60 mm bore** that could fit around the shaft instead of at its end.
+RLS application engineer **Dominik Žbogar** has been working with me on a configuration that mimics the DTI-supported **RM44SI 11-bit** encoder. RLS has confirmed that absolute SSI and incremental resolutions can be specified independently, and we deliberately elected to match the 11-bit RM44SI behavior on *both* interfaces to minimize uncertainty.
 
-I got far enough into this to work through a mounting concept around the motor flange: a roughly **61 mm shoulder**, a sleeve for the resolver rotor, a retention arrangement using a spacer and snap ring, and an adjustable stator mount to dial in alignment. Admotec provided mounting guidance; the excitation discussed was **7 Vrms at 10 kHz**. It looked workable on paper, but there was a fair bit of custom machining and alignment involved.
+### Requested configuration
 
-The more I looked at it, the more work there was: rotor retention, concentricity, stator alignment, and not much room between the resolver and the AXM2 face. The big hole in the resolver solved the through-shaft problem. It didn't solve the rest.
-
-I also looked at **multi-speed resolvers**. An 8X resolver, for example, repeats its electrical pattern eight times per mechanical revolution. It isn't interchangeable with a 1X resolver merely because both are resolvers; the controller must understand which mechanical sector it's in. A simple interface box can't recover that missing absolute sector information from the repeated waveform alone.
-
-I also considered using **1:1 gears** to drive a conventional resolver mounted off to the side. That moves the resolver out of the axial stack, but it trades one problem for gear backlash, torsional compliance, extra bearings, alignment, and a little mechanism running at motor speed. With ten motor pole pairs magnifying angle error, I didn't like introducing gear lash into the rotor-position reference.
-
-I don't think any of those are necessarily bad solutions. I just kept adding complexity to a part of the build I really wanted to keep simple.
-
-## Why Hall sensors started looking better
-
-The alternative is a **20-pole magnetic ring** with alternating north and south poles and three stationary Hall latches. This matches the motor's ten electrical cycles per mechanical revolution.
-
-Instead of a continuous resolver angle, the inverter sees a sequence of three digital Hall states. With the sensors **120° electrical apart**, the ideal pattern supplies six commutation sectors per electrical revolution.
-
-For a 10-pole-pair motor, 120° electrical corresponds to **12° mechanical** sensor separation. Adjacent magnets on the 20-pole ring are **18° mechanical** apart.
-
-The biggest benefit for me is packaging. The magnets can ride on an appropriately retained rotor-mounted ring, while a small sensor PCB sits near the ring face. There is no shaft-end device, no gear train, and comparatively little added axial length. And if I break a Hall sensor, replacing a tiny IC is a lot less painful than replacing a specialized resolver.
-
-My initial PCB uses **three TI DRV5013AG bipolar Hall latches** with individual decoupling capacitors, a shared supply capacitor, and a five-position connector for 5 V, ground, and Hall A/B/C. The latches have **open-drain outputs**, so pull-up behavior and voltage levels need to match the inverter inputs. The board is a design exercise so far; it has not been demonstrated driving the DTI.
-
-There is a pretty important catch: **three Hall latches do not give me high-resolution rotor position**. The ideal state changes occur every **6° mechanical** for this 10-pole-pair setup (60 combined transitions per shaft revolution), and the inverter must handle commutation/interpolation appropriately. Increasing ring diameter can reduce the angular effect of a given magnet placement error, but it does **not** add electrical resolution.
-
-At 7,500 RPM, each Hall channel would output a 1,250 Hz cycle, with 60 combined state transitions per revolution. That frequency isn't the primary challenge; reliable angle accuracy, startup behavior, and inverter compatibility are.
-
-## The magnet spacing problem
-
-The first ring layout put **20 individual axially magnetized magnets** on an **80 mm pitch diameter** (40 mm radius). The three Hall positions were laid out at 12° mechanical intervals along that circle. The sensor board was designed in EasyEDA Standard with the sensing faces oriented toward the magnet ring; its design-rule check reported no errors.
-
-That seemed straightforward until I started looking at the actual magnetic fields. Now I'm reconsidering both the magnet size and ring radius. A current candidate is a **6 × 2 mm N42SH neodymium disc**, still axially magnetized. The SH grade is appealing for temperature margin, but its suitability will depend on actual operating temperatures and field measurements.
-
-The pitch radius is still open; **80 mm radius** is one geometry under consideration, not the same thing as the original **80 mm diameter** PCB layout. For a 20-pole ring:
-
-| Pitch radius | Center-to-center arc pitch |
+| Parameter | Requested specification / current finding |
 | --- | --- |
-| 40 mm | 12.57 mm |
-| 50 mm | 15.71 mm |
-| 60 mm | 18.85 mm |
-| 70 mm | 21.99 mm |
-| 80 mm | 25.13 mm |
+| Sensor | **RLS Artos DHR081**, housed readhead |
+| Magnetic target | **RLS SAR081** annular ring |
+| Outputs | **Dual SSI + differential ABZ incremental** |
+| Electrical signaling | **RS-422 differential** |
+| Absolute output | **11-bit SSI**, 2,048 positions/revolution, natural binary, MSB first |
+| Incremental output | **2,048 CPR** after quadrature decoding = **512 PPR** on A/B |
+| Index | **Z** channel included in requested ABZ output |
+| Minimum edge separation / rated maximum incremental edge rate | **2.5 µs / 400 kHz**, per RLS's proposed specification |
+| Maximum application speed | **7,500 mechanical RPM** |
+| DTI sensor mode target | **RLS RM44SI 11B** |
+| Procurement status | RLS change department evaluating feasibility, scope, cost, MOQ, and lead time |
 
-The magnetic field from adjacent discs overlaps. That isn't necessarily undesirable. A bipolar latch holds its state until it sees enough field of the *opposite* polarity, so I care about consistent switching positions, enough field margin across the air gap, and a steep enough field gradient where the latch changes state. I'm not trying to make the digital Hall outputs sinusoidal. I need the switching points to be consistent.
+**CPR versus PPR matters here.** Dominik clarified that 2,048 CPR means 512 A/B cycles (periods) per revolution with ×4 decoding. At 7,500 RPM:
 
-The larger radius makes manufacturing error less painful in angular terms. At 80 mm radius, a **0.5 mm tangential placement error** is about **0.36° mechanical**, or **3.6° electrical**. That's why the magnet carrier needs to be more than a circle with some convenient pockets.
+- A/B fundamental channel frequency = 7,500 / 60 × 512 = **64 kHz**.
+- ×4-decoded edge/count rate = 7,500 / 60 × 2,048 = **256 kHz**.
+- Nominal spacing between decoded edges = **3.906 µs**, above the requested 2.5 µs minimum.
 
-I also investigated continuous multipole rings, including **radially magnetized** candidates from CCMagnetics and the possibility of a custom **axially magnetized** ring from SDM Magnetics. Radial rings would require a different sensor arrangement from my present face-reading PCB. A purpose-made axial ring might ultimately give more uniform pole geometry, but cost, lead time, mounting, and rotor retention still need answers.
+Those calculations give margin against the proposed 400 kHz edge-rate capability. They do *not* establish actual angular accuracy, latency, mounting tolerance, or fault response.
 
-## Testing the magnets without making five different rings
+### Why match the RM44SI instead of mixing resolutions?
 
-Rather than print several full rings and redesign the PCB every time I change the pitch, I want a **linear magnetic test fixture**.
+The inverter's configuration software explicitly offers RM44SI sensor modes, and the **DTI CAN Tool V3.26** screenshot shows **RLS RM44SI 13B** selected along with an *ABI Encoder Counts* setting offering 10-bit/1,024, 11-bit/2,048, 12-bit/4,096, and 13-bit/8,192 choices. This suggests configurability but does **not** prove the firmware supports arbitrary mismatched SSI and ABI counts in every sensor mode.
 
-Instead, I'm planning to slide a row of alternating N/S magnets under a stationary sensor. Swapping straight strips for different pitches should be a lot easier than building several rotating assemblies. A linear position encoder would measure where the carriage is, and an **Arduino Nano** would collect:
+Rather than rely on that assumption, the requested Artos configuration uses **11-bit on both channels**, matching the known RM44SI 11B reference. The tool's **500 kbps CAN connection is unrelated to the SSI clock frequency**.
 
-- The digital DRV5013 latch state and exact switching events.
-- An analog Hall reading (a **DRV5055** is a candidate) to show the underlying magnetic field.
-- Carriage position and timestamps, streamed over USB for Python analysis.
+## What we learned about the DTI SSI interface
 
-I'd compare repeatability, switching intervals, direction-dependent hysteresis, and sensitivity to air gap. The analog sensor is important because the DRV5013 tells me *when* it switched, not the shape or strength of the field that caused it.
+We investigated the HV-500LC firmware rather than assuming that the RM44SI's published maximum SSI clock of 4 MHz is what the inverter actually generates.
 
-The [linear test plan](test-plan.md) covers the fixture, instrumentation, and measurements in more detail. The rail should let me narrow down the spacing before I build a proper rotating ring. It cannot perfectly reproduce the curved, closed magnetic ring, or prove performance at rotational speed. The eventual complete ring will still need its own checks.
+The working conclusions reported to RLS in November 2026 were:
 
-## What still needs to be proven
+| Item | DTI behavior inferred from firmware | Relevance to Artos |
+| --- | --- | --- |
+| SSI clock | **~164 kHz** | Below Artos's **500 kHz standard SSI maximum** |
+| Clock polarity | **Idle high** | RLS confirms idle-high is Artos default |
+| Sampling | First clock edge; initial sampled bit discarded in DTI decoding | RLS's standard timing diagram was reviewed against this behavior |
+| Transaction | **16 clock pulses per read** | DTI need not consume the complete Artos frame |
+| Position extraction | **11-bit absolute position**, with initial sample discarded | RLS confirms **MSB first** and **no padding bits** for requested position data |
+| Between-read timing | ~**2 ms** between identified initialization reads | Much longer than Artos's nominal SSI frame reset timeout |
 
-Hall looks like the best fit for my layout, but there are a few fairly important things I still need to prove.
+**Evidence boundary:** these DTI timing and decoding details are findings from firmware analysis and our email to RLS, **not a published DTI timing guarantee**. In particular, the ~2 ms interval was seen between *identified initialization reads*; it should not be represented as a verified runtime polling interval. The ~164 kHz frequency likewise remains a firmware-analysis result rather than an oscilloscope measurement.
 
-| Question | Current status |
-| --- | --- |
-| Does the HV-500LC accept and correctly interpret this specific three-Hall arrangement? | **Not yet bench-verified**; electrical levels, configuration, phasing, startup, and direction must be confirmed. |
-| Which pitch radius, magnet grade, and sensor air gap provide robust switching? | **Planned measurement**, not a completed comparison. |
-| Can I manufacture and index a 20-pole ring precisely enough? | **Open**, including pole polarity, location error, and a repeatable mechanical reference. |
-| How will magnets be retained at 7,500 RPM? | **Open structural design**. A printed carrier alone is not a validated retention solution. |
-| Does the rotor remain balanced and thermally stable with the ring installed? | **Not tested**. |
-| What happens during low-speed starts, reversals, missing transitions, or sensor faults? | **Needs inverter commissioning and fault testing**. |
-| Is Hall-sector feedback sufficient for the torque control and smoothness I want? | **Needs practical validation**; a resolver may still be preferable if the inverter's Hall mode isn't adequate. |
+### SSI trailing bits and frame alignment
 
-## Where I am now
+The **RM44SI** provides the absolute position in its SSI format. The standard **Artos** frame appends an **error bit, warning bit, and 16 detailed status bits** after the position field. At first that looked like a showstopper.
 
-The annular resolver was the more conventional precision-feedback solution, and I spent a fair amount of time trying to make it fit. But fitting it meant custom mechanical parts, tight clearances, and several new ways to make the drivetrain harder to assemble. A gear-driven resolver was even less attractive.
+RLS clarified that **the SSI master can stop clocking before reading the complete Artos frame**, and the Artos discards unclocked trailing bits after its reset timeout. RLS also confirmed **MSB-first position bits with no padding**. These facts, together with the DTI position extraction observed in firmware, make the normal-position-read case promising without removing Artos's diagnostic fields.
 
-The **custom Hall ring** is my chosen development direction because it puts the sensing hardware where I have room, uses a straightforward three-signal interface, and gives me control over the geometry. Its weak points—pole accuracy, commutation quality, inverter behavior, and high-speed retention—are real, and they're what the next experiments are intended to resolve.
+There is one distinction worth preserving: **RLS has confirmed the Artos transmission format, not personally qualified this specific Artos configuration on our DTI HV-500LC**. The correspondence and firmware analysis strongly support compatibility, but final bit alignment and fault handling must still be tested on the actual system.
 
-So what started as 'pick a resolver' has become another little project. Not exactly the plan, but it does look like a cleaner way to package the drivetrain if the testing works out.
+### Clock-edge question resolved at the design level
 
-*Status: design and test planning as of November 18, 2026. No rotating encoder or inverter commissioning results are claimed here.*
+I described the inverter as **idle-high, first-edge sampling**. Dominik initially asked what “first-edge” meant and explained that RLS could not alter its default sampling timing. His annotated Artos timing diagram shows clock idle high and data timed around the falling-edge cycles. This matches the working interpretation of the inverter's SSI mode; it does not require a custom SSI clocking implementation from RLS.
+
+### Inverter hardware and software context
+
+Our inverter is a **DTI HV-500LC hardware revision 3.7**, originally observed with firmware **4.51**, and investigated for firmware **5.20** compatibility. DTI CAN Tool **V3.26** communicates with it over CAN and exposes the RM44SI encoder modes. That CAN link is the programming/control network, not the SSI encoder transport.
+
+## What RLS has confirmed, and what is pending
+
+From the November–December 2026 email exchange:
+
+- **Confirmed by RLS:** independent configuration of absolute and incremental resolutions; 2,048 CPR = 512 PPR; Artos's default idle-high clock behavior; master-controlled partial SSI reads; MSB-first position without padding; availability of dual SSI + ABZ as the proposed configuration.
+- **Proposed / requested:** DHR081 + SAR081, 11-bit SSI and 2,048 CPR incremental, RS-422 differential outputs, 2.5 µs minimum edge separation / 400 kHz maximum output edge rate, and operation at 7,500 RPM.
+- **Pending from RLS change department:** final feasibility of that exact combination, whether any changes are needed, production quotation and NRE, minimum order quantity, delivery timeline, and a definitive configured part number.
+- **To verify in commissioning:** correct position decoding and phasing, offset calibration, position latency, Z/index use, sensor diagnostic/fault response, and accuracy under operating speed and temperature. The SAR081 ring's installation tolerances and mechanical retention also need to be checked against final manufacturer guidance.
+
+RLS originally asked for a business case because altering production firmware can incur non-recurring engineering costs. The objective now is to **minimize special firmware work**, not to request customization for its own sake.
+
+## Mechanical integration still to design
+
+The readhead/ring architecture solves the shaft-end packaging problem in principle, but doesn't by itself finalize the installation:
+
+- Place the SAR081 ring concentrically on a properly supported rotating surface with a defined mechanical reference to the motor rotor.
+- Design a secure, speed-rated ring retention strategy; do not rely on an unvalidated adhesive or printed carrier.
+- Provide a rigid adjustable mount for the housed DHR081 readhead, maintaining the specified sensing gap and alignment over temperature and vibration.
+- Check allowable runout, axial displacement, thermal growth, adjacent ferrous materials, and clearance within the AXM2-to-transmission adapter.
+- Establish electrical position zero and polarity relative to the motor before any powered commutation test.
+
+The final physical dimensions, air-gap values, and retention provisions will come from the chosen SAR081/DHR081 configuration and installation drawings, rather than assumptions from the previous resolver or Hall designs.
+
+## How we got here: alternatives considered
+
+### 1. Annular 1X resolver — Admotec Rotasyn
+
+I first tried to retain the inverter's resolver workflow. The **Admotec Rotasyn RO10080-M-R060** offered a **60 mm bore** and could theoretically fit around the through-shaft. We discussed **7 Vrms at 10 kHz** excitation and a mounting concept using a roughly **61 mm shoulder**, sleeve, snap-ring/spacer retention, and an adjustable stator.
+
+This avoided the shaft-end obstruction but added rotor retention, concentricity, stator alignment, and significant custom machining. The quoted resolver economics were also difficult to justify for a one-off project. Multispeed resolvers were not a simple substitute for the DTI's **Tamagawa-style 1X** expectation.
+
+### 2. Off-axis resolver with 1:1 gears
+
+A side-mounted standard resolver would clear the drivetrain axis but introduce gears, bearings, high-speed moving parts, and backlash. With **10 pole pairs**, mechanical backlash translates directly into amplified electrical-angle error. It was a poor trade.
+
+### 3. Custom 20-pole, three-Hall encoder
+
+The next concept used **three TI DRV5013AG bipolar Hall latches** and a **20-pole alternating N/S ring**, matching the AXM2's 10 pole pairs. Sensors **120° electrical apart** correspond to **12° mechanical** spacing; magnet poles are **18° mechanical** apart.
+
+I laid out a small EasyEDA board with Hall A/B/C, 5 V, and ground, and considered **6 × 2 mm N42SH** magnets and custom axial multipole rings. The original ring layout used an **80 mm pitch diameter**; larger radii were subsequently considered. A [linear magnetic test fixture](test-plan.md) was planned to measure switching repeatability, hysteresis, spacing, and air-gap sensitivity before making a full rotating assembly.
+
+The approach is still a fallback, but three discrete Hall states give **6° mechanical between ideal combined transitions** (60 transitions per revolution), not the continuous high-resolution position data of an absolute encoder. It also leaves magnetic accuracy, inverter Hall-mode startup/interpolation behavior, rotor retention, and balance to be developed and validated. The PCB and proposed fixture were not tested on the DTI.
+
+### 4. Other encoder and interface ideas
+
+We also explored third-party annular position sensing and potential intermediate electronics to translate incompatible data formats or downsample output. Those add firmware, integration, and safety work. **Artos is attractive specifically because it appears to use the inverter's existing RM44SI mode directly**, without a custom intermediary.
+
+## Next actions
+
+1. Receive RLS's feasibility, pricing, MOQ, lead time, and final configuration/part number.
+2. Obtain final DHR081/SAR081 mounting and electrical drawings and design the integrated rotor/readhead brackets.
+3. When the motor and inverter can be commissioned together, verify position, direction, absolute/incremental agreement, index behavior, offset and latency.
+4. Validate loss-of-signal, invalid-position and encoder-error behavior before enabling meaningful motor torque.
+
+## Current conclusion
+
+**The RLS Artos DHR081 + SAR081 is the preferred motor-position solution.** Matching the **RM44SI 11B** format gives a straightforward integration path, and our firmware analysis plus detailed exchanges with RLS have resolved most normal-operation interface questions. The custom Hall system and annular resolver remain documented as alternatives, not the selected build direction.
+
+This is a **strong candidate pending RLS commercial/engineering approval and physical commissioning**, not a claim that the inverter–encoder combination has already been proven in operation.
