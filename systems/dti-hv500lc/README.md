@@ -12,6 +12,8 @@ My HV-500LC announced that it was in the bootloader for a few minutes, then went
 
 I did this work on auxiliary power with the traction supply disconnected. An ST-LINK could still reach the processor over its SWD debug connection. That told me there was something alive on the board. The original flash was read-protected, though, and clearing that protection meant erasing what was in it. I had to make that decision without a backup of my original settings or a copy of any factory trim that might have been stored there. If yours is still answering DTI CAN Tool, I'd start by saving your configuration while you can.
 
+I wrote up [where I connected the ST-LINK, how I identified the pads, and what CubeProgrammer showed](st-link-bench-setup.md) for anyone looking at the same board.
+
 For my hardware revision (3.7), I tested a small replacement startup loader in an emulator with the 5.20 application and my board identity. Its job was just to start the application. Once I'd accepted losing the original flash contents, I programmed my inverter and verified the image. DTI CAN Tool 3.26 then identified it as firmware 5.2, hardware 3.7, and I could read live data again. That was my recovery path for one silent unit. I haven't tested the normal DTI firmware-update process with that loader.
 
 ## Mine could read everything but couldn't save a name
