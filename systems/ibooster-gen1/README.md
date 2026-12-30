@@ -6,11 +6,17 @@ I'm not trying to use it for precise, sustained clutch slip. Mostly I need relia
 
 The unit I'm testing is **P1045523-00C**. I've gotten it moving on the bench, but that's with essentially no clutch load. I haven't connected it to the clutch hydraulics, and I don't yet know if it has enough usable output to operate the clutch reliably.
 
+## Where I am now
+
+I moved the position loop and Bosch handshake to a **Teensy 4.0**. The PC now plays the parts of the EMU Pro 16, PDM28 and auxiliary display. The [December 29 IB06 bench test](experiments/2026-12-29-teensy-clutch-controller.md) worked with the booster unloaded. The useful next measurement is how closely the rod follows the OPEN and CLOSE requests as the simulated car accelerates and comes to a stop.
+
+The [CAN definitions](data/ib06-vehicle-can.dbc) cover both directions. I've included a [recorded check of the Teensy interface](data/README.md#ib06-evidence) with the booster powered down. The powered result is a separate observation.
+
 ## What the bench testing has actually shown
 
 | Question | What I've found |
 | --- | --- |
-| Can I command movement? | Yes, on the private/Yaw CAN bus at 500 kbit/s. My helper closes a position loop around a native flow-like request. |
+| Can I command movement? | Yes, on the private/Yaw CAN bus at 500 kbit/s. The original PC helper and now the Teensy close a position loop around a native flow-like request. |
 | How much travel is available? | Manual feedback covered 320–2961 raw. Remote motion repeatedly stopped at 1579 raw, **47.67% of that manual span**, in the earlier endpoint probes and the later ordinary/pattern-2 comparison. Physical output motion stopped too. |
 | What working range am I using? | I've chosen a **45% target ceiling** to stay below that observed endpoint. Later gentle diagnostic holds at 45% completed; that does not validate the prepared ladders or operation under clutch load. |
 | How fast does it move? | In measured 0–40% applies, 10–90% transit was about **0.20 s** at gains 20, 32, and 48. Gain 48 hunted instead of settling. More gain didn't improve that measured transit. |
@@ -37,7 +43,6 @@ The [experiment notebook](experiments/README.md) follows the work from first sta
 
 Possibly. The consistent endpoint gives me something real to design around, which is a lot better than guessing. But it doesn't tell me whether my master/slave combination will release the clutch. The “percent” used here is a feedback normalization, **not millimetres or percent clutch disengagement**. My rough output measurement was only about 14–17 mm at 40%.
 
-My current plan is to make the electronics feed switchable through the PDM, so the car can power-cycle the unit if external control gets stuck. I still need to define what the drivetrain does while that happens. A recovered handshake is one part of that strategy; it doesn't by itself establish a safe clutch state.
+IB06 can request that the PDM cycle the electronics feed. I've tested the request logic in software. I still need to verify the O5 interruption with the actual PDM28 and decide what the drivetrain should do while the booster restarts. A recovered handshake alone can't tell me whether the clutch is carrying torque.
 
-Bench results through November 5, 2026. The working helper and complete raw logs remain outside this repository. Test IDs and helper versions in the notebook describe my local software, not Bosch diagnostic identifiers.
-
+Bench notes through December 29, 2026. The working software and full raw logs remain outside this repository. Test IDs and helper versions in the notebook describe my local software, not Bosch diagnostic identifiers.

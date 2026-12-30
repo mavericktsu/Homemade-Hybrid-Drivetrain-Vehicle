@@ -1,6 +1,12 @@
 # My bench hardware and wiring
 
-I used this setup for the experiments in this section. These details identify the bench I actually tested, rather than a universal wiring diagram for every Bosch iBooster.
+## December 29 bench
+
+I now use a Teensy 4.0 on an SK Pang Rev D triple-CAN board. CAN1 goes to the PC's CANable serial adapter. CAN2 goes to Bosch Yaw and CAN3 to Bosch Vehicle. All three run at 500 kbit/s on separate pairs. The Teensy was powered by micro-USB. I removed the master cylinder for this work. The [IB06 notebook](experiments/2026-12-29-teensy-clutch-controller.md) covers the powered bench result and the separate CAN checkout.
+
+## October and November setup
+
+These are the connections and tools I used for the earlier experiments.
 
 | Item | My setup |
 | --- | --- |
@@ -64,4 +70,3 @@ target_raw = 320 + round(2641 × target_percent / 100)
 | Manually observed upper end | 2961 |
 
 The helper's upper cutoff is a software guard, not a mechanical stop. Manual input and motor-driven output don't necessarily have identical usable travel. My rough 14–17 mm output measurement at 40% isn't enough to convert all raw values into millimetres, hydraulic volume, or clutch release.
-
