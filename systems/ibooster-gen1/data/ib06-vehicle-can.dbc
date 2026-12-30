@@ -1,0 +1,89 @@
+VERSION "Type 65 IB06 - shared CAN (500 kbit/s)"
+
+NS_ :
+    CM_
+    VAL_
+    BA_DEF_
+    BA_
+
+BS_:
+
+BU_: EMU Teensy PDM28 Aux
+
+BO_ 1360 Emu_Request: 4 EMU
+ SG_ OpenRequest : 0|8@1+ (1,0) [0|1] "" Teensy,PDM28
+ SG_ Authority : 8|8@1+ (1,0) [0|2] "" Teensy,PDM28,Aux
+ SG_ ResetWindow : 16|8@1+ (1,0) [0|1] "" Teensy,PDM28
+ SG_ StatusEcho : 24|8@1+ (1,0) [0|255] "" Teensy
+
+BO_ 1361 Clutch_Status: 8 Teensy
+ SG_ Phase : 0|8@1+ (1,0) [0|11] "" EMU,PDM28,Aux
+ SG_ Fault : 8|8@1+ (1,0) [0|17] "" EMU,PDM28,Aux
+ SG_ RequestO5Pulse : 16|1@1+ (1,0) [0|1] "" PDM28,Aux
+ SG_ AtOpenTarget : 17|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ AtRest : 18|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ YawFresh : 19|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ VehicleFresh : 20|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ O5ReportedOn : 21|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ EmuFresh : 22|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ FaultActive : 23|1@1+ (1,0) [0|1] "" EMU,PDM28,Aux
+ SG_ ResetAttempts : 24|8@1+ (1,0) [0|255] "" Aux
+ SG_ Raw : 32|16@1+ (1,0) [0|65535] "count" EMU,Aux
+ SG_ Mode : 48|3@1+ (1,0) [0|7] "" Aux
+ SG_ DriverInput : 51|1@1+ (1,0) [0|1] "" Aux
+ SG_ PositionFresh : 52|1@1+ (1,0) [0|1] "" Aux
+ SG_ ModeFresh : 53|1@1+ (1,0) [0|1] "" Aux
+ SG_ Retrying : 54|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ Enabled : 55|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ Alive : 56|8@1+ (1,0) [0|255] "" EMU,Aux
+
+BO_ 1362 Pdm_O5Report: 2 PDM28
+ SG_ O5On : 0|1@1+ (1,0) [0|1] "" Teensy
+ SG_ ProtectionTrip : 1|1@1+ (1,0) [0|1] "" Teensy
+ SG_ PdmAlive : 8|4@1+ (1,0) [0|15] "" Teensy
+
+BO_ 1363 Aux_Command: 8 Aux
+ SG_ AuxCRC : 0|8@1+ (1,0) [0|255] "" Teensy
+ SG_ Operation : 8|8@1+ (1,0) [0|6] "" Teensy
+ SG_ PositionRequest : 16|16@1+ (1,0) [0|1508] "count" Teensy
+ SG_ AuxEcho : 32|8@1+ (1,0) [0|255] "" Teensy
+
+BO_ 1346 Clutch_Detail: 8 Teensy
+ SG_ DetailCRC : 0|8@1+ (1,0) [0|255] "" Aux
+ SG_ Identifier : 8|8@1+ (1,0) [101|101] "" Aux
+ SG_ NetworkPort : 16|2@1+ (1,0) [0|3] "" Aux
+ SG_ YawPort : 18|2@1+ (1,0) [0|3] "" Aux
+ SG_ VehiclePort : 20|2@1+ (1,0) [0|3] "" Aux
+ SG_ Link : 22|2@1+ (1,0) [0|2] "" Aux
+ SG_ PdmFresh : 24|1@1+ (1,0) [0|1] "" Aux
+ SG_ LastTrip : 25|1@1+ (1,0) [0|1] "" Aux
+ SG_ Available : 26|1@1+ (1,0) [0|1] "" EMU,Aux
+ SG_ Baseline : 27|1@1+ (1,0) [0|1] "" Aux
+ SG_ Owner : 28|2@1+ (1,0) [0|2] "" Aux
+ SG_ ResetState : 32|8@1+ (1,0) [0|4] "" Aux
+ SG_ ResetResult : 40|8@1+ (1,0) [0|6] "" Aux
+ SG_ ErrorCount : 48|8@1+ (1,0) [0|255] "" Aux
+ SG_ Revision : 56|8@1+ (1,0) [6|6] "" Aux
+
+CM_ BO_ 1360 "50 Hz. Echo 0x551 Alive. Inhibit at boot. Auxiliary authority requires OpenRequest=0. Only grant reset with Authority=0.";
+CM_ BO_ 1361 "Position is internal to Bosch. An endpoint never authorizes torque. Check freshness, phase and fault together.";
+CM_ SG_ 1361 Raw "65535 unavailable. Observed manual span 320 to 2961.";
+CM_ SG_ 1361 AtOpenTarget "Holding the current target including a partial diagnostic stroke. No mechanical clutch measurement.";
+CM_ SG_ 1361 RequestO5Pulse "Rising edge to PDM only. PDM must own a locally timed interruption. No output directly driven.";
+CM_ BO_ 1362 "20 Hz. Advance PdmAlive mod 16. Require unused bits zero. Output report cannot prove supply voltage.";
+CM_ BO_ 1363 "50 Hz in AUX. Op 3 uses 320 or 336 to 1508. Echo current EMU status echo. Op 5 or 6 uses zero target. Reserved bytes zero. SAE J1850 CRC8 bytes 1 to 7.";
+CM_ BO_ 1346 "CRC8 SAE J1850 bytes 1 to 7. Link and ownership diagnostics at 5 Hz.";
+VAL_ 1360 Authority 0 "Inhibit" 1 "Binary" 2 "Auxiliary" ;
+VAL_ 1360 OpenRequest 0 "CLOSE" 1 "OPEN" ;
+VAL_ 1361 Phase 0 "Searching" 1 "Linked_rest" 2 "Sync" 3 "Hold_available" 4 "Apply" 5 "Return" 6 "Verify" 7 "Return_observed" 8 "Stopped" 9 "Fault" 10 "Open_held" 11 "Closed" ;
+VAL_ 1361 Fault 0 "None" 1 "Routing" 2 "Sender" 3 "Checksum_or_length" 4 "Counter" 5 "Feedback_lost" 6 "Heartbeat" 7 "Command" 8 "Mode" 9 "Driver_input" 10 "Range" 11 "Position_jump" 12 "No_progress" 13 "Timeout" 14 "Scheduling" 15 "CAN_transport" 16 "Direction" 17 "Position_drift" ;
+VAL_ 1363 Operation 3 "Position" 5 "Stop" 6 "Clear_at_rest" ;
+VAL_ 1346 Link 0 "Waiting" 1 "Linking" 2 "Linked" ;
+VAL_ 1346 ResetState 0 "Idle" 1 "Request" 2 "Check_silence" 3 "Wait_power" 4 "Check_boot" ;
+VAL_ 1346 ResetResult 0 "None" 1 "Missing_off" 2 "Still_transmitting" 3 "Missing_on" 4 "Boot_unverified" 5 "Canceled" 6 "Linked" ;
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;
+BA_ "GenMsgCycleTime" BO_ 1360 20;
+BA_ "GenMsgCycleTime" BO_ 1361 20;
+BA_ "GenMsgCycleTime" BO_ 1362 50;
+BA_ "GenMsgCycleTime" BO_ 1363 20;
+BA_ "GenMsgCycleTime" BO_ 1346 200;

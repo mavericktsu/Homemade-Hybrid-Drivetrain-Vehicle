@@ -1,6 +1,6 @@
 # What my position command actually does
 
-The most useful clarification in this work is that I'm **not sending a verified native absolute-position command**. My helper reads position feedback, compares it with a target, and sends a signed, flow-like request. The position controller is on my computer.
+The most useful clarification in this work is that I'm **not sending a verified native absolute-position command**. I read position feedback, compare it with a target and send a signed, flow-like request. My original helper ran that loop on the PC. In [IB06](experiments/2026-12-29-teensy-clutch-controller.md) it runs on the Teensy. The [project CAN database](data/ib06-vehicle-can.dbc) covers the upstream controller messages. The Bosch messages below stay on the dedicated buses.
 
 I based the Gen 1 message set on the [pinned Ocelot implementation](https://github.com/RetroPilot/ocelot/blob/94efc67349227b7a4dc410c585c9dee507a5960e/firmware/ibst/main.c), with its [CRC implementation](https://github.com/RetroPilot/ocelot/blob/94efc67349227b7a4dc410c585c9dee507a5960e/firmware/crc.h). This is community reverse engineering, not a Bosch interface specification. The following describes the reference used in my bench work, not a standalone actuator controller.
 
@@ -66,4 +66,3 @@ Withdrawing the enable bit and returning the request to neutral is my normal cle
 Finally, a host TX-queued record proves intent to transmit. An adapter echo confirms adapter handling. A CAN ACK confirms link-level reception by a node, **not application acceptance or actuator motion**; see the [Kvaser CAN explanation](https://kvaser.com/can-protocol-tutorial/). Echo notifications aren't inherently new commands bouncing back through the application.
 
 Gen 2 research helped frame questions, but its payload lengths and flags aren't a drop-in Gen 1 protocol. I haven't verified another native command that overrides this unit's remote endpoint. See [references](references.md) for the different hardware each project studied.
-

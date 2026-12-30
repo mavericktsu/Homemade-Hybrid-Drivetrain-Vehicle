@@ -10,7 +10,7 @@ The car is one project, but each subsystem has enough decisions and tradeoffs to
 | --- | --- | --- |
 | SBC 350 engine, intake, and fueling | Design in progress | Build choices, balance, damper, fuel system, and engine controls |
 | Engine-disconnect clutch and hydraulics | Design in progress | Clutch selection, release bearing, disengagement, and control |
-| [Bosch Gen 1 iBooster](ibooster-gen1/README.md) | **Bench investigation published** | CAN control, travel limits, response, faults, and recovery; being explored as a clutch actuator |
+| [Bosch Gen 1 iBooster](ibooster-gen1/README.md) | **Unloaded bench test** | [Teensy IB06 controller](ibooster-gen1/experiments/2026-12-29-teensy-clutch-controller.md), CAN interface, measured travel limits and recovery work. Loaded clutch operation is still open. |
 | AXM2 / G101A packaging and adapters | Design in progress | Shaft engagement, concentricity, supports, and keeping axial length under control |
 | G-Force G101A transmission and shifting | Design in progress | Dog-box gearing, shifter, unloading, and speed matching |
 

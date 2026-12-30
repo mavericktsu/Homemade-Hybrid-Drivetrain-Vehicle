@@ -47,7 +47,7 @@ The obvious downside: **there's a motor, clutch, adapters, supports, and a gearb
 | Transmission | G-Force G101A, 2.60 / 1.90 / 1.38 / 1.00 |
 | Battery | LG Chem Pacifica modules; at least seven currently planned |
 | Engine and hybrid control | Ecumaster EMU Pro 16 |
-| Clutch actuation | Tesla Gen 1 Bosch iBooster under bench investigation |
+| Clutch actuation | Tesla Gen 1 Bosch iBooster and a Teensy 4.0 controller on the bench |
 | Motor position feedback | Custom 20-pole, three-Hall encoder under development |
 | Primary display | Ecumaster ADU5 |
 
@@ -63,7 +63,7 @@ My engine target is roughly **425 crank hp**. I'm using **7,000 rpm as a design 
 
 Right now, the deepest material is on three problems:
 
-- **[iBooster control](systems/ibooster-gen1/README.md):** I've commanded movement on an unloaded bench assembly, measured a repeatable remote-travel limit, explored CAN fault/recovery behavior, and kept the individual experiments and derived data. Whether it will operate the clutch under load is still open.
+- **[iBooster control](systems/ibooster-gen1/README.md)** started with a PC driving an unloaded booster. I've since [moved the position loop onto a Teensy 4.0](systems/ibooster-gen1/experiments/2026-12-29-teensy-clutch-controller.md) and tested it on the bench. I still need to find out whether the available travel and force will release the clutch.
 - **[AXM2 rotor position](systems/motor-position-encoder/README.md):** I've compared resolver arrangements against the packaging and inverter constraints, designed an initial Hall PCB, and settled on a custom magnetic encoder as the direction to test. A working rotating encoder has not been demonstrated.
 - **[DTI inverter recovery](systems/dti-hv500lc/README.md)** follows my HV-500LC back to firmware 5.20 and the little USB-to-CAN adapter that could read settings but kept tripping over writes.
 
@@ -75,4 +75,4 @@ I try to keep a clean line between **what I measured**, **what I think it means*
 
 The repo contains selected documentation and derived bench data, not all of my working software, CAD, or raw captures.
 
-*Project notes updated December 8, 2026.*
+*Project notes updated December 29, 2026.*

@@ -2,7 +2,7 @@
 
 This is the short version of what I've settled on, what I'm still considering, and what I haven't proved. I change things fairly often as the packaging and hardware become clearer, so older experiments may describe a different plan.
 
-**Last reviewed: November 18, 2026.** The choices below are design decisions unless explicitly identified as bench results.
+**Baseline reviewed November 18, 2026. Clutch controller updated December 29, 2026.** The choices below are design decisions unless explicitly identified as bench results.
 
 ## Drivetrain
 
@@ -14,7 +14,7 @@ This is the short version of what I've settled on, what I'm still considering, a
 | Electric motor | Beyond Motors AXM2, medium-voltage winding | Mounting, shaft coupling, cooling, commissioning |
 | Transmission | G-Force G101A, ratios **2.60 / 1.90 / 1.38 / 1.00** | Shifter linkage, shift sensing, integration |
 | Shift strategy | Use motor torque for dog unloading and speed matching; minimize routine V8 intervention | Real shift performance and fault handling |
-| Clutch actuator | Tesla Gen 1 Bosch iBooster under investigation | Whether its travel/force and reliability are sufficient under clutch load |
+| Clutch actuator | Tesla Gen 1 Bosch iBooster with Teensy 4.0 running IB06 on the bench | Release under load, fault response and integration with the EMU and PDM28 |
 
 I originally spent time looking at other drivetrain and transmission arrangements. The P2 layout is the direction I've kept because I want electric-only operation **and** a real disconnect between the V8 and the motor. The penalty is the amount of hardware that now has to fit between the engine and gearbox.
 
@@ -39,7 +39,7 @@ Those are goals, not measured vehicle capabilities. I haven't established combin
 
 ## What I've actually tested
 
-**iBooster:** I've commanded the Tesla Gen 1 unit on an unloaded bench setup, measured a consistent remote-travel ceiling, looked at its response and command-loss behavior, and found a usable power-cycle recovery path. I have **not** established loaded clutch operation. Details and recorded limitations are in the [iBooster section](../systems/ibooster-gen1/README.md).
+The [Teensy controller](../systems/ibooster-gen1/experiments/2026-12-29-teensy-clutch-controller.md) worked on the unloaded Gen 1 iBooster. The Teensy handles the Bosch handshake and position loop. The PC currently stands in for the EMU Pro 16, PDM28 and auxiliary controller over CAN. I plan to put Bosch logic on O5 and keep the Teensy powered on O17. I still need to verify that recovery path with the actual PDM and measure clutch release under load.
 
 **Motor position:** I've researched and designed around several resolver arrangements, laid out an initial Hall PCB, and developed a plan to measure the magnetic geometry. I have **not** run the custom Hall encoder with the DTI inverter. See [motor-position sensing](../systems/motor-position-encoder/README.md).
 

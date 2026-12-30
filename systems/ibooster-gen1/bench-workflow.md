@@ -2,7 +2,9 @@
 
 My aim is to separate basic communication, external-control acceptance, and motion performance. Early on I treated a ready-looking status as proof I had control; later fault tests showed why that wasn't enough.
 
-This page describes my method, alongside the [hardware setup](hardware.md) and [protocol](protocol.md). My custom helper isn't published here yet, so this isn't a download-and-run software package. The parameters and notebook explain what I tested; exact UI buttons refer to my local helper.
+For the current three-bus setup, see [the December IB06 controller test](experiments/2026-12-29-teensy-clutch-controller.md). The Teensy now starts the Bosch handshake automatically. The PC sends vehicle requests on CAN1.
+
+This page covers my earlier direct-to-booster method alongside the [hardware setup](hardware.md) and [protocol](protocol.md). My custom helper isn't published here yet, so this isn't a download-and-run software package. The notebook records the parameters I tested. The button names below refer to my local helper.
 
 ## Before starting
 
@@ -51,4 +53,3 @@ The [later investigation](experiments/2026-11-05-remote-travel-and-message-disco
 Discovery then collects a settled baseline, sends one unknown-ID candidate at a time, observes for at least 8.5 seconds, and compares diagnostics and fault fields. The known motion request remains disabled, but unknown-ID packet effects are unknown. An observed change or guard pauses the batch. I preserve incomplete coverage rather than count a partial attempt as a negative result.
 
 After some longer discovery runs hit backlog guards, I reduced repeated report serialization. Compact main reports point to full diagnostic context sidecars. The full lower-neighbor sessions then completed cleanly, but the exact cause of the earlier delays remains unproven. Those stationary surveys do not perform the 0–5–0% functional check or retest the travel ceiling after each candidate.
-
